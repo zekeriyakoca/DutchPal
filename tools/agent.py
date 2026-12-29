@@ -12,9 +12,10 @@ from httpx import AsyncClient
 from sqlalchemy import create_engine, func
 from sqlalchemy.orm import sessionmaker
 from pydantic_ai import Agent, RunContext
-from pydantic_ai.models.openai import OpenAIChatModelSettings
+from pydantic_ai.models.openai import OpenAIResponsesModelSettings
 from dotenv import load_dotenv
 from services.app_service import find_sentence_containing_word, get_vocabularies
+from tools.chat_with_ai import SMART_MODEL
 from tools.content.models import Chapter, VocabEntry
 from utils.agent_result import agent_output
 
@@ -45,16 +46,17 @@ system_prompt = (
     "**Do not wrap the entire response in triple backticks or any code block.** Just return valid Markdown content directly."
 )
 
-agent_model = "gpt-5-mini"
+agent_model = SMART_MODEL
 
-if agent_model == "gpt-5-mini":
+if agent_model == SMART_MODEL:
     language_agent = Agent(
-        "openai:gpt-5-mini",
+        # The Responses API: this model does not support tools on Chat Completions.
+        f"openai-responses:{SMART_MODEL}",
         system_prompt=system_prompt,
         deps_type=Deps,
         retries=2,
         instrument=True,
-        model_settings=OpenAIChatModelSettings(openai_reasoning_effort="low"),
+        model_settings=OpenAIResponsesModelSettings(openai_reasoning_effort="low"),
     )
 
 elif agent_model == "gpt-4o":
@@ -171,7 +173,7 @@ async def explain_grammar(ctx: RunContext[Deps], sentence: str) -> str:
             "Content-Type": "application/json",
         },
         json={
-            "model": "gpt-5-mini",
+            "model": SMART_MODEL,
             "reasoning_effort": "low",
             "messages": [{"role": "user", "content": prompt}],
         },

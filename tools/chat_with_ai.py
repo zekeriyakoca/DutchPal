@@ -32,32 +32,26 @@ def chat_with_openai(prompt: str, model="gpt-5", reasoning_effort=None) -> str:
 
 
 # Production defaults.
-# Simple tasks use Groq gpt-oss-20b (free tier), falling back to OpenAI gpt-5-nano
+SMART_MODEL = "gpt-6.1-terra"
+FAST_MODEL = "gpt-6-luna"
+
+
+# Simple tasks use Groq gpt-oss-20b (free tier), falling back to OpenAI FAST_MODEL
 # on any Groq failure (rate limit, timeout, outage).
 def chat_fast(prompt: str) -> str:
     try:
         return chat_with_grok(prompt, model="openai/gpt-oss-20b", reasoning_effort="low")
     except Exception as exc:
-        print(f"Groq failed, falling back to gpt-5-nano: {type(exc).__name__}: {exc}")
-        return chat_with_openai(prompt, model="gpt-5-nano", reasoning_effort="minimal")
+        print(f"Groq failed, falling back to {FAST_MODEL}: {type(exc).__name__}: {exc}")
+        return chat_with_openai(prompt, model=FAST_MODEL, reasoning_effort="none")
 
 
 def chat_smart(prompt: str) -> str:
-    return chat_with_openai(prompt, model="gpt-5-mini", reasoning_effort="low")
+    return chat_with_openai(prompt, model=SMART_MODEL, reasoning_effort="low")
 
 
 def chat_with_openai_5(prompt: str) -> str:
     return chat_with_openai(prompt, model="gpt-5")
-
-
-def chat_with_openai_5_mini(prompt: str) -> str:
-    return chat_with_openai(prompt, model="gpt-5-mini")
-
-
-def chat_with_openai_5_nano(
-    prompt: str,
-) -> str:
-    return chat_with_openai(prompt, model="gpt-5-nano", reasoning_effort="low")
 
 
 def chat_with_openai_4o(prompt: str) -> str:

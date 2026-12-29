@@ -245,15 +245,15 @@ curl -fsS -X POST https://dutchpal.lontray.art/dutchpal-api/chat \
 
 | Endpoint | Used by | Main call | Extra AI calls | Failure behavior |
 | --- | --- | --- | --- | --- |
-| `POST /dutchpal-api/chat` | Chat UI | OpenAI `gpt-5-mini` agent (reasoning `low`) | tools can call OpenAI embeddings or OpenAI `gpt-5-mini` | OpenAI failure -> `503` |
-| `POST /dutchpal-api/quiz` | Quiz UI | OpenAI `gpt-5-mini` agent, structured JSON output, validated (one retry) | none | OpenAI failure -> `503` |
-| `POST /dutchpal-api/writing/evaluate` | Exams UI (Schrijven review) | DB: the exercise's criteria + grammar unit titles; OpenAI `gpt-5-mini` (reasoning `medium`), JSON validated (one retry), scores clamped to the criteria's maxima, unknown grammar units dropped | none | OpenAI failure -> `503`; unreadable JSON -> `502` |
+| `POST /dutchpal-api/chat` | Chat UI | OpenAI `gpt-6.1-terra` agent (reasoning `low`) | tools can call OpenAI embeddings or OpenAI `gpt-6.1-terra` | OpenAI failure -> `503` |
+| `POST /dutchpal-api/quiz` | Quiz UI | OpenAI `gpt-6.1-terra` agent, structured JSON output, validated (one retry) | none | OpenAI failure -> `503` |
+| `POST /dutchpal-api/writing/evaluate` | Exams UI (Schrijven review) | DB: the exercise's criteria + grammar unit titles; OpenAI `gpt-6.1-terra` (reasoning `medium`), JSON validated (one retry), scores clamped to the criteria's maxima, unknown grammar units dropped | none | OpenAI failure -> `503`; unreadable JSON -> `502` |
 | `POST /dutchpal-api/vocabulary` | Vocabulary UI | DB query (`vocabulary`, examples from `dialogues`/`exercises`), JSON rows; OpenAI `text-embedding-ada-002` if `message` exists | none | OpenAI failure -> `503` |
-| `POST /dutchpal-api/translate` | Translation UI | Groq `gpt-oss-20b` -> fallback `gpt-5-nano` | one retry on unreadable JSON | OpenAI failure -> `503`; unreadable JSON -> `502` |
-| `POST /dutchpal-api/word/lookup` | Translation UI (word) | DB: `vocab_entries`, `vocabulary` | Groq `gpt-oss-20b` -> fallback `gpt-5-nano` fills missing fields (JSON, one retry) | stored data returned without examples; nothing stored -> `503` / `502` |
+| `POST /dutchpal-api/translate` | Translation UI | Groq `gpt-oss-20b` -> fallback `gpt-6-luna` | one retry on unreadable JSON | OpenAI failure -> `503`; unreadable JSON -> `502` |
+| `POST /dutchpal-api/word/lookup` | Translation UI (word) | DB: `vocab_entries`, `vocabulary` | Groq `gpt-oss-20b` -> fallback `gpt-6-luna` fills missing fields (JSON, one retry) | stored data returned without examples; nothing stored -> `503` / `502` |
 | `POST /dutchpal-api/translate-word` | Selection/options UI | same as `/word/lookup`, rendered as a Markdown table | same as `/word/lookup` | same as `/word/lookup` |
-| `POST /dutchpal-api/translate-word-as-json` | Selection/options UI | OpenAI `gpt-5-mini` | none | OpenAI failure -> `503` |
-| `POST /dutchpal-api/explain` | Selection/options UI | OpenAI `gpt-5-mini` | none | OpenAI failure -> `503` |
+| `POST /dutchpal-api/translate-word-as-json` | Selection/options UI | OpenAI `gpt-6.1-terra` | none | OpenAI failure -> `503` |
+| `POST /dutchpal-api/explain` | Selection/options UI | OpenAI `gpt-6.1-terra` | none | OpenAI failure -> `503` |
 | `GET /dutchpal-api/bootstrap` | App startup | DB query (`chapters`: book options) | none | no AI |
 | `POST /dutchpal-api/notion/{noun,verb}` | Selection/options UI (Notion save) | Notion API: the user's own Notion from Settings, else the default | none | Notion error -> `502`; not configured -> `503` |
 | `POST /dutchpal-api/auth/google`, `GET /auth/me`, `POST /auth/logout` | Header sign-in | Google ID token check | none | bad token -> `401`; not configured -> `503` |
@@ -261,31 +261,20 @@ curl -fsS -X POST https://dutchpal.lontray.art/dutchpal-api/chat \
 
 ## AI providers
 
-Groq `llama-*` models became enterprise-only (`404 model_not_found`) and were replaced on 2026-09-28. Simple tasks (`chat_fast`: translate, word lookup, vocabulary formatting) use Groq `openai/gpt-oss-20b` on the free tier (30 RPM, 1K RPD, 8K TPM) and fall back to OpenAI `gpt-5-nano` on any Groq failure. Everything else uses OpenAI. Fallbacks are logged as `Groq failed, falling back to gpt-5-nano`.
+Groq `llama-*` models became enterprise-only (`404 model_not_found`) and were replaced on 2026-09-28. Simple tasks (`chat_fast`: translate, word lookup, vocabulary formatting) use Groq `openai/gpt-oss-20b` on the free tier (30 RPM, 1K RPD, 8K TPM) and fall back to OpenAI `gpt-6-luna` on any Groq failure. Everything else uses OpenAI. Fallbacks are logged as `Groq failed, falling back to gpt-6-luna`.
 
 ## OpenAI state
 
-OpenAI currently returns:
-
-```text
-429 insufficient_quota
-```
-
-Fix required:
-
-1. Fix OpenAI billing/quota/key.
-2. If key changes, update `DevOps/k3s/secrets.env`.
-3. Redeploy:
-
-```bash
-bash DevOps/k3s/deploy-to-vm.sh --image-tag current
-```
+OpenAI shut down `gpt-5-mini` and `gpt-5-nano` on 2026-12-11 (`404 model_not_found`, shown to users as our
+`503`, and it also broke Notion saves because `/translate-word-as-json` runs first). Replaced on 2026-12-29
+with `gpt-6.1-terra` and `gpt-6-luna`; both names live in `tools/chat_with_ai.py`. The agent uses the
+Responses API because `gpt-6.1-terra` has no tool calls on Chat Completions.
+Shutdown dates: https://developers.openai.com/api/docs/deprecations
 
 ## Production readiness gaps
 
 | Priority | Gap | Required fix |
 | --- | --- | --- |
-| P0 | OpenAI quota broken | fix billing/key and redeploy secret |
 | P1 | anonymous users can still write to the default Notion (owner's choice) | require sign-in for the default Notion if it gets abused |
 | P0 | images use mutable `current` tag | move to git SHA tags |
 | P1 | DB restore is manual | add repeatable restore/seed job |
