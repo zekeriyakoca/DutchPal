@@ -57,7 +57,7 @@ def client(monkeypatch):
     monkeypatch.setattr(translate_word, "lookup_word", _fake_lookup)
     monkeypatch.setattr(word, "lookup_word", _fake_lookup)
     monkeypatch.setattr(
-        translate_word, "chat_with_openai_5_mini", lambda prompt: '{"word": "huis"}'
+        translate_word, "chat_smart", lambda prompt: '{"word": "huis"}'
     )
 
     yield TestClient(main.app)

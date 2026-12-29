@@ -3,7 +3,7 @@ from fastapi import APIRouter, Depends
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
 from services.word_lookup import WordLookup, lookup_word
-from tools.chat_with_ai import chat_with_openai_5_mini
+from tools.chat_with_ai import chat_smart
 
 import json
 from utils.db import get_db
@@ -54,7 +54,7 @@ async def translate_word_as_json(req: TranslateRequest):
     prompt = build_vocab_prompt_for_json_response(req.message)
 
     try:
-        result = await asyncio.to_thread(chat_with_openai_5_mini, prompt)
+        result = await asyncio.to_thread(chat_smart, prompt)
     except Exception as exc:
         raise_openai_unavailable_if_provider_error(exc)
 

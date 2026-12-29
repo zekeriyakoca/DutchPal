@@ -9,7 +9,7 @@ import re
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
-from tools.chat_with_ai import chat_with_openai
+from tools.chat_with_ai import SMART_MODEL, chat_with_openai
 from tools.content.models import Chapter, Exercise
 from utils.db import get_db
 from utils.llm_json import LlmJsonError, ask_llm_json
@@ -59,7 +59,7 @@ class WritingEvaluation(BaseModel):
 
 
 def chat_writing(prompt: str) -> str:
-    return chat_with_openai(prompt, model="gpt-5-mini", reasoning_effort="medium")
+    return chat_with_openai(prompt, model=SMART_MODEL, reasoning_effort="medium")
 
 
 @router.post("/writing/evaluate", tags=["Writing"])

@@ -16,7 +16,7 @@ from sqlalchemy import String, cast, create_engine, or_, text as sql_text, true
 from sqlalchemy.orm import sessionmaker
 from pydantic import BaseModel, Field
 from dotenv import load_dotenv
-from tools.chat_with_ai import chat_fast, chat_with_openai_5_mini
+from tools.chat_with_ai import chat_fast, chat_smart
 from tools.content.models import Chapter, Dialogue, Exercise
 from utils.llm_json import ask_llm_json
 
@@ -237,7 +237,7 @@ async def explain(sentence: str) -> str:
     Return proper formatted, easy to read markdown text. Use headings, bullet points, and code blocks, bold texts where appropriate.
     """
 
-    return await asyncio.to_thread(chat_with_openai_5_mini, prompt)
+    return await asyncio.to_thread(chat_smart, prompt)
 
 
 def cosine_similarity(a: list[float], b: list[float]) -> float:
